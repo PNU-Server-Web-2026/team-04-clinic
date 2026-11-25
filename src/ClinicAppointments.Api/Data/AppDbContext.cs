@@ -1,3 +1,4 @@
+using ClinicAppointments.Api.Features.MedicalServices;
 using ClinicAppointments.Api.Features.Patients;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,6 +10,8 @@ namespace ClinicAppointments.Api.Data;
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<Patient> Patients => Set<Patient>();
+
+    public DbSet<MedicalService> MedicalServices => Set<MedicalService>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
