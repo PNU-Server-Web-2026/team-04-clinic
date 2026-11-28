@@ -12,10 +12,12 @@ public record UpdateDoctorRequest
     [MaxLength(100)]
     public string LastName { get; init; } = string.Empty;
 
+    [EmailAddress]
     public string? Email { get; init; }
 
     public string? Phone { get; init; }
 
+    [Required]
     [MaxLength(20)]
     public string LicenseNumber { get; init; } = string.Empty;
 
