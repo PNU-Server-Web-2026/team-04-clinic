@@ -27,7 +27,7 @@
 ## Швидкий старт
 
 ```bash
-# 1. (Необов'язково) власні налаштування БД
+# 1. Створити локальний файл конфігурації та задати власні паролі
 cp .env.example .env
 
 # 2. Запустити PostgreSQL у Docker
@@ -36,12 +36,29 @@ docker compose up -d db
 # 3. Відновити локальні інструменти (dotnet-ef)
 dotnet tool restore
 
-# 4. Запустити API
+# 4. Налаштувати рядок підключення API (замініть значення пароля на POSTGRES_PASSWORD з .env)
+dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=clinic;Username=postgres;Password=ВАШ_ПАРОЛЬ" --project src/ClinicAppointments.Api
+
+# 5. Запустити API
 dotnet run --project src/ClinicAppointments.Api
 
-# 5. Запустити тести
+# 6. Запустити тести
 dotnet test
 ```
+
+### pgAdmin
+
+pgAdmin запускається окремо, лише за профілем `tools`; звичайний запуск БД його не піднімає:
+
+```bash
+docker compose --profile tools up -d
+```
+
+Відкрийте http://localhost:5050 і увійдіть значеннями `PGADMIN_DEFAULT_EMAIL` та `PGADMIN_DEFAULT_PASSWORD` із `.env`. Сервер **db** буде зареєстрований автоматично. Під час першого підключення до нього введіть `POSTGRES_PASSWORD` із `.env`; сервер використовує внутрішню адресу Compose `db:5432`.
+
+Під час першого запуску pgAdmin створює внутрішню конфігураційну базу й імпортує сервер, тому вебінтерфейс може стати доступним приблизно за хвилину після запуску контейнера.
+
+Зупинити сервіси без видалення даних: `docker compose --profile tools down`. Не використовуйте `down -v`, якщо не хочете видалити volume бази.
 
 Після запуску перевірте:
 
@@ -66,17 +83,14 @@ dotnet ef database update --project src/ClinicAppointments.Api
 
 ### Рядок підключення
 
-За замовчуванням (`appsettings.json`):
-
-```
-Host=localhost;Port=5432;Database=clinic;Username=postgres;Password=postgres
-```
-
-Якщо у вас інші параметри — не змінюйте `appsettings.json`, а використайте user-secrets:
+Параметри контейнера PostgreSQL і pgAdmin зберігаються у вашому локальному `.env` (цей файл не комітиться). Для запуску API поза Docker передайте той самий пароль через user-secrets, як у кроці 4 швидкого старту:
 
 ```bash
-dotnet user-secrets set "ConnectionStrings:Default" "Host=...;..." --project src/ClinicAppointments.Api
+dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=clinic;Username=postgres;Password=ВАШ_ПАРОЛЬ" --project src/ClinicAppointments.Api
 ```
+
+Підставте пароль із `.env`; якщо змінили в `.env` базу, користувача чи порт — узгодьте їх у рядку підключення та [docker/pgadmin/servers.json](docker/pgadmin/servers.json). Не зберігайте реальні паролі в `appsettings.json` чи репозиторії.
+
 
 ## Структура рішення
 
