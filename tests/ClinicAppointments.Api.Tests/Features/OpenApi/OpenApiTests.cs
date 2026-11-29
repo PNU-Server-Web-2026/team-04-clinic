@@ -5,7 +5,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace ClinicAppointments.Api.Tests.Features.OpenApi;
 
-public class OpenApiTests
+[Collection(ApiCollection.Name)]
+public class OpenApiTests(ApiFactory apiFactory) : ApiTestBase(apiFactory)
 {
     [Fact]
     public async Task Development_ProvidesScalarAndOpenApiMetadata()
@@ -59,8 +60,7 @@ public class OpenApiTests
     [Fact]
     public async Task Testing_DoesNotExposeScalarOrOpenApi()
     {
-        await using var factory = new ApiFactory();
-        using var client = factory.CreateClient();
+        var client = _client;
 
         var scalarResponse = await client.GetAsync("/scalar");
         var openApiResponse = await client.GetAsync("/openapi/v1.json");

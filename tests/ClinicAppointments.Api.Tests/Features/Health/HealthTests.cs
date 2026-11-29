@@ -3,10 +3,9 @@ using System.Net.Http.Json;
 
 namespace ClinicAppointments.Api.Tests.Features.Health;
 
-public class HealthTests(ApiFactory factory) : IClassFixture<ApiFactory>
+[Collection(ApiCollection.Name)]
+public class HealthTests(ApiFactory factory) : ApiTestBase(factory)
 {
-    private readonly HttpClient _client = factory.CreateClient();
-
     [Fact]
     public async Task GetHealth_ReturnsOkWithHealthyStatusAndNoChecks()
     {

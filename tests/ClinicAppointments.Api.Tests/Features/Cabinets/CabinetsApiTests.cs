@@ -4,13 +4,11 @@ using ClinicAppointments.Api.Features.Cabinets;
 
 namespace ClinicAppointments.Api.Tests.Features.Cabinets;
 
-public class CabinetsApiTests : IClassFixture<ApiFactory>
+[Collection(ApiCollection.Name)]
+public class CabinetsApiTests : ApiTestBase
 {
-    private readonly HttpClient _client;
-
-    public CabinetsApiTests(ApiFactory factory)
+    public CabinetsApiTests(ApiFactory factory) : base(factory)
     {
-        _client = factory.CreateClient();
     }
 
     [Fact]
