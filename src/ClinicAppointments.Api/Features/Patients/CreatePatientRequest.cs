@@ -20,6 +20,6 @@ public record CreatePatientRequest
     [RegularExpression(@"^\+[1-9][0-9]{1,14}$")]
     public string? Phone { get; init; }
 
-    [EmailAddress]
+    [StrictEmailAddress]
     public string? Email { get; init; }
 }

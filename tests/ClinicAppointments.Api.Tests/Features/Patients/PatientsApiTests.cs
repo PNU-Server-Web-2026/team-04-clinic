@@ -247,7 +247,8 @@ public class PatientsApiTests : IClassFixture<ApiFactory>
         { "Phone", "" },
         { "Phone", "+380 50 1234567" },
         { "Email", "invalid-email" },
-        { "Email", "" }
+        { "Email", "" },
+        { "Email", "patient..name@example.com" }
     };
 
     private static CreatePatientRequest CreateValidRequest()
