@@ -54,13 +54,31 @@ pgAdmin запускається окремо, лише за профілем `t
 docker compose --profile tools up -d
 ```
 
-Відкрийте http://localhost:5050 і увійдіть значеннями `PGADMIN_DEFAULT_EMAIL` та `PGADMIN_DEFAULT_PASSWORD` із `.env`. Сервер **db** буде зареєстрований автоматично. Під час першого підключення до нього введіть `POSTGRES_PASSWORD` із `.env`; сервер використовує внутрішню адресу Compose `db:5432`.
+Відкрийте http://localhost:5050 і увійдіть значеннями `PGADMIN_DEFAULT_EMAIL` та `PGADMIN_DEFAULT_PASSWORD` із `.env`. Сервер **db** буде зареєстрований автоматично. Під час першого підключення до нього введіть `POSTGRES_PASSWORD` із `.env`; сервер використовує внутрішню адресу Compose `db:5432`. Ця адреса не залежить від `POSTGRES_PORT`: змінна задає лише порт, опублікований на хості (`localhost:<POSTGRES_PORT>`), а всередині мережі Compose PostgreSQL завжди слухає `5432`.
+
+`PGADMIN_DEFAULT_PASSWORD` потрібен лише для профілю `tools`: `docker compose up -d db` працює і без нього, а `docker compose --profile tools up -d` завершиться помилкою з підказкою, якщо пароль не задано. Обов'язковою для обох режимів є лише `POSTGRES_PASSWORD`.
 
 Під час першого запуску pgAdmin створює внутрішню конфігураційну базу й імпортує сервер, тому вебінтерфейс може стати доступним приблизно за хвилину після запуску контейнера.
 
 Зупинити сервіси без видалення даних: `docker compose --profile tools down`. Не використовуйте `down -v`, якщо не хочете видалити volume бази.
 
-Після запуску перевірте:
+### Зміна пароля PostgreSQL для наявного volume
+
+`POSTGRES_PASSWORD` використовується лише під час **першої** ініціалізації порожнього volume `db-data`. Якщо ви вже створювали БД і потім змінили пароль у `.env`, роль `postgres` у volume збереже старий пароль, і підключення з новим паролем не спрацює. Є два варіанти:
+
+1. **Зберегти дані** — змінити пароль ролі всередині контейнера на значення з `.env` (або повернути в `.env` старий пароль):
+
+   ```bash
+   docker compose exec db psql -U postgres -d clinic -c "ALTER USER postgres WITH PASSWORD 'НОВИЙ_ПАРОЛЬ';"
+   ```
+
+   Якщо змінили `POSTGRES_USER` чи `POSTGRES_DB`, підставте свої значення замість `postgres` та `clinic`. Після цього оновіть пароль у user-secrets і в збереженому з'єднанні pgAdmin.
+
+2. **Почати з нуля** — `docker compose down -v` видалить volume разом з усіма даними (УВАГА), після чого `docker compose up -d db` створить БД з паролем із `.env`.
+
+### Перевірка роботи API
+
+Після запуску API перевірте:
 
 - http://localhost:5080/api/ping → `{"message":"pong","utc":"..."}`
 - http://localhost:5080/api/info → назва API, версія збірки, середовище та час UTC

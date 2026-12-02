@@ -32,9 +32,20 @@ services:
     profiles: [tools]
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@example.com}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:?Set PGADMIN_DEFAULT_PASSWORD in .env}
+      # Compose підставляє змінні до фільтрації профілів, тому `:?` тут зламав би
+      # і `docker compose up -d db`. Пароль перевіряється лише під час старту pgadmin.
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-}
       PGADMIN_LISTEN_ADDRESS: 0.0.0.0
       PGADMIN_SERVER_JSON_FILE: /pgadmin4/servers.json
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        if [ -z "$$PGADMIN_DEFAULT_PASSWORD" ]; then
+          echo "Set PGADMIN_DEFAULT_PASSWORD in .env to start pgAdmin" >&2
+          exit 1
+        fi
+        exec /entrypoint.sh
     ports:
       - "${PGADMIN_PORT:-5050}:80"
     volumes:
