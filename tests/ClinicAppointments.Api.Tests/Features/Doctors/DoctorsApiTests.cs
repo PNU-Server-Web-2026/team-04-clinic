@@ -246,7 +246,7 @@ public class DoctorsApiTests : IClassFixture<ApiFactory>
         Assert.All(responses, response => Assert.Equal(HttpStatusCode.NoContent, response.StatusCode));
     }
 
-    public static TheoryData<string, string?> InvalidDoctorFields => new()
+        public static TheoryData<string, string?> InvalidDoctorFields => new()
     {
         { "FirstName", null },
         { "FirstName", "" },
@@ -262,6 +262,7 @@ public class DoctorsApiTests : IClassFixture<ApiFactory>
         { "Email", "" },
         { "Email", "doctor@" },
         { "Email", "@example.com" },
+        { "Email", "doctor..name@example.com" },
 
         { "LicenseNumber", null },
         { "LicenseNumber", "" },

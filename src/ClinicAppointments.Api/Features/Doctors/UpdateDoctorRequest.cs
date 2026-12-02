@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using ClinicAppointments.Api.Common.Validation;
 
 namespace ClinicAppointments.Api.Features.Doctors;
 
@@ -12,7 +13,7 @@ public record UpdateDoctorRequest
     [MaxLength(100)]
     public string LastName { get; init; } = string.Empty;
 
-    [EmailAddress]
+    [StrictEmailAddress]
     public string? Email { get; init; }
 
     public string? Phone { get; init; }
