@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using ClinicAppointments.Api.Features.Doctors;
+using Microsoft.AspNetCore.Mvc;
 
 namespace ClinicAppointments.Api.Tests.Features.Doctors;
 
@@ -243,5 +244,261 @@ public class DoctorsApiTests : IClassFixture<ApiFactory>
         var responses = await Task.WhenAll(tasks);
 
         Assert.All(responses, response => Assert.Equal(HttpStatusCode.NoContent, response.StatusCode));
+    }
+
+        public static TheoryData<string, string?> InvalidDoctorFields => new()
+    {
+        { "FirstName", null },
+        { "FirstName", "" },
+        { "FirstName", "   " },
+        { "FirstName", new string('A', 101) },
+
+        { "LastName", null },
+        { "LastName", "" },
+        { "LastName", "   " },
+        { "LastName", new string('A', 101) },
+
+        { "Email", "invalid-email" },
+        { "Email", "" },
+        { "Email", "doctor@" },
+        { "Email", "@example.com" },
+        { "Email", "doctor..name@example.com" },
+
+        { "LicenseNumber", null },
+        { "LicenseNumber", "" },
+        { "LicenseNumber", "   " },
+        { "LicenseNumber", new string('A', 21) },
+
+        { "ExperienceYears", "-1" },
+        { "ExperienceYears", "61" }
+    };
+
+    private static CreateDoctorRequest CreateValidRequest()
+    {
+        return new CreateDoctorRequest
+        {
+            FirstName = "John",
+            LastName = "Doe",
+            Email = "john@example.com",
+            Phone = "+380501234567",
+            LicenseNumber = "LIC12345",
+            ExperienceYears = 10
+        };
+    }
+
+    private static CreateDoctorRequest CreateInvalidRequest(
+        string field,
+        string? value)
+    {
+        var request = CreateValidRequest();
+
+        return field switch
+        {
+            "FirstName" => request with
+            {
+                FirstName = value!
+            },
+
+            "LastName" => request with
+            {
+                LastName = value!
+            },
+
+            "Email" => request with
+            {
+                Email = value
+            },
+
+            "LicenseNumber" => request with
+            {
+                LicenseNumber = value!
+            },
+
+            "ExperienceYears" => request with
+            {
+                ExperienceYears = int.Parse(value!)
+            },
+
+            _ => throw new ArgumentException(
+                "Unknown validation field.", nameof(field))
+        };
+    }
+
+    private static async Task AssertValidationError(
+        HttpResponseMessage response,
+        string expectedField)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var problem = await response.Content
+            .ReadFromJsonAsync<ValidationProblemDetails>();
+
+        Assert.NotNull(problem);
+        Assert.Equal(400, problem.Status);
+        Assert.True(problem.Errors.ContainsKey(expectedField));
+        Assert.NotEmpty(problem.Errors[expectedField]);
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidDoctorFields))]
+    public async Task Create_ReturnsBadRequest_WhenRequestIsInvalid(
+        string field,
+        string? value)
+    {
+        var request = CreateInvalidRequest(field, value);
+
+        var response = await _client.PostAsJsonAsync(
+            "/api/doctors", request);
+
+        await AssertValidationError(response, field);
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidDoctorFields))]
+    public async Task Update_ReturnsBadRequest_WhenRequestIsInvalid(
+        string field,
+        string? value)
+    {
+        var originalRequest = CreateValidRequest();
+
+        var createResponse = await _client.PostAsJsonAsync(
+            "/api/doctors", originalRequest);
+
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+
+        var createdDoctor = await createResponse.Content
+            .ReadFromJsonAsync<DoctorResponse>();
+
+        Assert.NotNull(createdDoctor);
+
+        var invalidRequest = CreateInvalidRequest(field, value);
+
+        var updateRequest = new UpdateDoctorRequest
+        {
+            FirstName = invalidRequest.FirstName,
+            LastName = invalidRequest.LastName,
+            Email = invalidRequest.Email,
+            Phone = invalidRequest.Phone,
+            LicenseNumber = invalidRequest.LicenseNumber,
+            ExperienceYears = invalidRequest.ExperienceYears
+        };
+
+        var response = await _client.PutAsJsonAsync(
+            $"/api/doctors/{createdDoctor.Id}", updateRequest);
+
+        await AssertValidationError(response, field);
+
+        var getResponse = await _client.GetAsync(
+            $"/api/doctors/{createdDoctor.Id}");
+
+        Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
+
+        var unchangedDoctor = await getResponse.Content
+            .ReadFromJsonAsync<DoctorResponse>();
+
+        Assert.NotNull(unchangedDoctor);
+        Assert.Equal(originalRequest.FirstName, unchangedDoctor.FirstName);
+        Assert.Equal(originalRequest.LastName, unchangedDoctor.LastName);
+        Assert.Equal(originalRequest.Email, unchangedDoctor.Email);
+        Assert.Equal(originalRequest.Phone, unchangedDoctor.Phone);
+        Assert.Equal(originalRequest.LicenseNumber, unchangedDoctor.LicenseNumber);
+        Assert.Equal(originalRequest.ExperienceYears, unchangedDoctor.ExperienceYears);
+    }
+
+    [Theory]
+    [InlineData(0, 60)]
+    [InlineData(60, 0)]
+    public async Task CreateAndUpdate_AcceptValidBoundaryExperienceYears(
+        int createExperience,
+        int updateExperience)
+    {
+        var createRequest = CreateValidRequest() with
+        {
+            ExperienceYears = createExperience
+        };
+
+        var createResponse = await _client.PostAsJsonAsync(
+            "/api/doctors", createRequest);
+
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+
+        var createdDoctor = await createResponse.Content
+            .ReadFromJsonAsync<DoctorResponse>();
+
+        Assert.NotNull(createdDoctor);
+        Assert.Equal(createExperience, createdDoctor.ExperienceYears);
+
+        var updateRequest = new UpdateDoctorRequest
+        {
+            FirstName = createRequest.FirstName,
+            LastName = createRequest.LastName,
+            Email = createRequest.Email,
+            Phone = createRequest.Phone,
+            LicenseNumber = createRequest.LicenseNumber,
+            ExperienceYears = updateExperience
+        };
+
+        var updateResponse = await _client.PutAsJsonAsync(
+            $"/api/doctors/{createdDoctor.Id}", updateRequest);
+
+        Assert.Equal(HttpStatusCode.NoContent, updateResponse.StatusCode);
+
+        var getResponse = await _client.GetAsync(
+            $"/api/doctors/{createdDoctor.Id}");
+
+        Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
+
+        var updatedDoctor = await getResponse.Content
+            .ReadFromJsonAsync<DoctorResponse>();
+
+        Assert.NotNull(updatedDoctor);
+        Assert.Equal(updateExperience, updatedDoctor.ExperienceYears);
+    }
+
+    [Fact]
+    public async Task CreateAndUpdate_AcceptNullOptionalEmail()
+    {
+        var createRequest = CreateValidRequest() with
+        {
+            Email = null
+        };
+
+        var createResponse = await _client.PostAsJsonAsync(
+            "/api/doctors", createRequest);
+
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+
+        var createdDoctor = await createResponse.Content
+            .ReadFromJsonAsync<DoctorResponse>();
+
+        Assert.NotNull(createdDoctor);
+        Assert.Null(createdDoctor.Email);
+
+        var updateRequest = new UpdateDoctorRequest
+        {
+            FirstName = "Updated",
+            LastName = "Doctor",
+            Email = null,
+            Phone = createRequest.Phone,
+            LicenseNumber = createRequest.LicenseNumber,
+            ExperienceYears = createRequest.ExperienceYears
+        };
+
+        var updateResponse = await _client.PutAsJsonAsync(
+            $"/api/doctors/{createdDoctor.Id}", updateRequest);
+
+        Assert.Equal(HttpStatusCode.NoContent, updateResponse.StatusCode);
+
+        var getResponse = await _client.GetAsync(
+            $"/api/doctors/{createdDoctor.Id}");
+
+        Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
+
+        var updatedDoctor = await getResponse.Content
+            .ReadFromJsonAsync<DoctorResponse>();
+
+        Assert.NotNull(updatedDoctor);
+        Assert.Null(updatedDoctor.Email);
+        Assert.Equal("Updated", updatedDoctor.FirstName);
     }
 }
