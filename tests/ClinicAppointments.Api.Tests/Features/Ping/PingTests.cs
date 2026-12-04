@@ -3,10 +3,9 @@ using System.Net.Http.Json;
 
 namespace ClinicAppointments.Api.Tests.Features.Ping;
 
-public class PingTests(ApiFactory factory) : IClassFixture<ApiFactory>
+[Collection(ApiCollection.Name)]
+public class PingTests(ApiFactory factory) : ApiTestBase(factory)
 {
-    private readonly HttpClient _client = factory.CreateClient();
-
     [Fact]
     public async Task Get_ReturnsOkWithPong()
     {
