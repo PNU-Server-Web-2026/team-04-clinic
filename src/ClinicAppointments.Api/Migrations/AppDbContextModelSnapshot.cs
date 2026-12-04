@@ -22,6 +22,36 @@ namespace ClinicAppointments.Api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("ClinicAppointments.Api.Features.MedicalServices.MedicalService", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("MedicalServices", t =>
+                        {
+                            t.HasCheckConstraint("CK_MedicalServices_DurationMinutes", "\"DurationMinutes\" >= 10 AND \"DurationMinutes\" <= 240 AND \"DurationMinutes\" % 5 = 0");
+
+                            t.HasCheckConstraint("CK_MedicalServices_Price", "\"Price\" >= 0");
+                        });
+                });
+
             modelBuilder.Entity("ClinicAppointments.Api.Features.Patients.Patient", b =>
                 {
                     b.Property<int>("Id")
