@@ -3,14 +3,15 @@ using Microsoft.AspNetCore.Hosting;
 
 namespace ClinicAppointments.Api.Tests.Features.Cors;
 
-public class CorsTests(ApiFactory factory) : IClassFixture<ApiFactory>
+[Collection(ApiCollection.Name)]
+public class CorsTests(ApiFactory factory) : ApiTestBase(factory)
 {
     [Theory]
     [InlineData("http://localhost:5173")]
     [InlineData("http://localhost:3000")]
     public async Task Preflight_DevelopmentOrigin_ReturnsAllowHeaders(string origin)
     {
-        await using var host = factory.WithWebHostBuilder(builder =>
+        await using var host = Factory.WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
         });
@@ -26,7 +27,7 @@ public class CorsTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Preflight_DisallowedOrigin_HasNoAllowHeaders()
     {
-        await using var host = factory.WithWebHostBuilder(builder =>
+        await using var host = Factory.WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
         });
@@ -44,7 +45,7 @@ public class CorsTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         const string configuredOrigin = "http://localhost:4173";
 
-        await using var host = factory.WithWebHostBuilder(builder =>
+        await using var host = Factory.WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Cors:Origins:0", configuredOrigin);
         });

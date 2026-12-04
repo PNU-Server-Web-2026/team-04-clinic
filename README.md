@@ -39,9 +39,13 @@ dotnet tool restore
 # 4. Запустити API
 dotnet run --project src/ClinicAppointments.Api
 
-# 5. Запустити тести
+# 5. Запустити тести (потрібен запущений Docker)
 dotnet test
 ```
+
+### Інтеграційні тести
+
+Тести автоматично запускають PostgreSQL 17 у Docker через Testcontainers, застосовують EF Core-міграції та очищають дані між тестами через Respawn. Перед `dotnet test` переконайтеся, що Docker Engine запущений; окремо запускати `docker compose up -d db` для тестів не потрібно.
 
 Після запуску перевірте:
 
