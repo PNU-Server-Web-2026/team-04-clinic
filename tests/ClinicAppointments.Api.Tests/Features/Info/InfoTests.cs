@@ -7,10 +7,9 @@ using Microsoft.Extensions.Configuration;
 
 namespace ClinicAppointments.Api.Tests.Features.Info;
 
-public class InfoTests(ApiFactory factory) : IClassFixture<ApiFactory>
+[Collection(ApiCollection.Name)]
+public class InfoTests(ApiFactory factory) : ApiTestBase(factory)
 {
-    private readonly HttpClient _client = factory.CreateClient();
-
     [Fact]
     public async Task Get_ReturnsApiVersionEnvironmentAndUtcTime()
     {

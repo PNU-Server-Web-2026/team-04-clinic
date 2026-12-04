@@ -5,13 +5,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ClinicAppointments.Api.Tests.Features.MedicalServices;
 
-public class MedicalServicesApiTests : IClassFixture<ApiFactory>
+[Collection(ApiCollection.Name)]
+public class MedicalServicesApiTests : ApiTestBase
 {
-    private readonly HttpClient _client;
-
-    public MedicalServicesApiTests(ApiFactory factory)
+    public MedicalServicesApiTests(ApiFactory factory) : base(factory)
     {
-        _client = factory.CreateClient();
     }
 
     [Fact]
