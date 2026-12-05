@@ -5,6 +5,7 @@
 Діаграма охоплює сутності, які прямо названі в задачі (Specialization, Doctor, Patient, MedicalService, Cabinet), і сутності, без яких ці зв'язки не зберігаються в реляційній базі: таблицю M:N, графік, прийом і запис медичної картки.
 
 Міграція `AddCabinet` створює таблицю `Cabinets` (`Id`, `Number`, `Floor`, `Description`). Унікального індексу номера в ній немає: його додасть #29 разом із відповіддю 409.
+Міграція `AddPatient` створює таблицю `Patients`: імена обов'язкові й обмежені 100 символами, дата народження зберігається як `date`, телефон має формат E.164, а email — унікальний, якщо вказаний.
 
 ## Діаграма
 
@@ -52,8 +53,8 @@ erDiagram
         string FirstName "varchar(100) NOT NULL"
         string LastName "varchar(100) NOT NULL"
         date BirthDate "NOT NULL, вік 0..120"
-        string Phone "varchar(16) NOT NULL, E.164"
-        string Email UK "varchar(256) NOT NULL"
+        string Phone "varchar(16) NULL, E.164 якщо вказано"
+        string Email UK "varchar(256) NULL, унікальний якщо вказано"
     }
 
     MedicalService {
@@ -123,8 +124,8 @@ erDiagram
 | Patient | FirstName | `varchar(100)` | NOT NULL |
 | Patient | LastName | `varchar(100)` | NOT NULL |
 | Patient | BirthDate | `date` | NOT NULL; вік від 0 до 120 років перевіряє застосунок |
-| Patient | Phone | `varchar(16)` | NOT NULL, той самий формат E.164 |
-| Patient | Email | `varchar(256)` | NOT NULL, UNIQUE |
+| Patient | Phone | `varchar(16)` | NULL; якщо вказаний, формат E.164 |
+| Patient | Email | `varchar(256)` | NULL, UNIQUE для непорожніх значень |
 | MedicalService | Id | `integer` | PK |
 | MedicalService | Name | `varchar(200)` | NOT NULL; унікальність не потрібна |
 | MedicalService | DurationMinutes | `integer` | NOT NULL, CHECK від 10 до 240 і кратне 5 |
@@ -182,6 +183,7 @@ erDiagram
 10. **Кабінет у прийом не копіюється.** Місце прийому — поточний `Doctor.CabinetId`. Якщо лікар змінить кабінет, старі прийоми покажуть новий. Окремий `Appointment.CabinetId` має сенс лише якщо потрібен знімок кабінету на момент запису.
 11. **Автор запису картки збігається з лікарем прийому.** `AuthorDoctorId` зберігається в рядку версії, але сервіс приймає запис лише від `Appointment.DoctorId` і лише коли статус уже `Completed`. Нове редагування додає рядок із наступним `Version`, попередні рядки не змінюються.
 12. **Дозволені переходи статусу прийому:** Scheduled → Completed, Scheduled → Cancelled, Scheduled → NoShow. Інші переходи заборонені в сервісі; CHECK тримає лише множину значень.
+13. **Контактні дані пацієнта необов'язкові.** `Phone` та `Email` відповідають nullable REST-контракту. Якщо email заданий, він унікальний; PostgreSQL дозволяє кілька `NULL` у звичайному унікальному індексі.
 
 ## Поза цією діаграмою
 
