@@ -22,6 +22,7 @@ namespace ClinicAppointments.Api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("ClinicAppointments.Api.Features.Cabinets.Cabinet", b =>
             modelBuilder.Entity("ClinicAppointments.Api.Features.Patients.Patient", b =>
                 {
                     b.Property<int>("Id")
@@ -30,6 +31,21 @@ namespace ClinicAppointments.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("Floor")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Cabinets");
                     b.Property<DateOnly>("BirthDate")
                         .HasColumnType("date");
 
