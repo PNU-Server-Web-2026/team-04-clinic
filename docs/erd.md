@@ -6,6 +6,8 @@
 
 Міграція `AddPatient` створює таблицю `Patients`: імена обов'язкові й обмежені 100 символами, дата народження зберігається як `date`, телефон має формат E.164, а email — унікальний, якщо вказаний.
 
+Міграція `AddDoctor` створює таблицю `Doctors` (`Id`, `FirstName`, `LastName`, `Email`, `Phone`, `LicenseNumber`, `ExperienceYears`). Унікальних індексів email і номера ліцензії в ній немає. `SpecializationId`, `CabinetId` і `DeletedAt` ще відсутні.
+
 ## Діаграма
 
 ```mermaid

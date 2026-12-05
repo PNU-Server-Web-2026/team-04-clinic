@@ -22,6 +22,52 @@ namespace ClinicAppointments.Api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("ClinicAppointments.Api.Features.Doctors.Doctor", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<int>("ExperienceYears")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("LicenseNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Doctors", t =>
+                        {
+                            t.HasCheckConstraint("CK_Doctors_ExperienceYears", "\"ExperienceYears\" >= 0 AND \"ExperienceYears\" <= 60");
+
+                            t.HasCheckConstraint("CK_Doctors_Phone_E164", "\"Phone\" ~ '^\\+[1-9][0-9]{1,14}$'");
+                        });
+                });
+
             modelBuilder.Entity("ClinicAppointments.Api.Features.Patients.Patient", b =>
                 {
                     b.Property<int>("Id")
