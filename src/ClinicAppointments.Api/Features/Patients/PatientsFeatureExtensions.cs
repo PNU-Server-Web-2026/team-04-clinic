@@ -4,7 +4,7 @@ public static class PatientsFeatureExtensions
 {
     public static IServiceCollection AddPatientsFeature(this IServiceCollection services)
     {
-        services.AddSingleton<IPatientService, InMemoryPatientService>();
+        services.AddScoped<IPatientService, PatientService>();
         return services;
     }
 }
