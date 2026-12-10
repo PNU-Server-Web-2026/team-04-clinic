@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using ClinicAppointments.Api.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,19 +9,23 @@ namespace ClinicAppointments.Api.Features.Patients;
 /// </summary>
 public class PatientService(AppDbContext db) : IPatientService
 {
+    private static readonly Expression<Func<Patient, PatientResponse>> ResponseProjection = p => new()
+    {
+        Id = p.Id,
+        FirstName = p.FirstName,
+        LastName = p.LastName,
+        BirthDate = p.BirthDate,
+        Phone = p.Phone,
+        Email = p.Email
+    };
+
+    private static readonly Func<Patient, PatientResponse> ToResponse = ResponseProjection.Compile();
+
     public async Task<IEnumerable<PatientResponse>> GetAllAsync(CancellationToken cancellationToken)
     {
         return await db.Patients
             .AsNoTracking()
-            .Select(p => new PatientResponse
-            {
-                Id = p.Id,
-                FirstName = p.FirstName,
-                LastName = p.LastName,
-                BirthDate = p.BirthDate,
-                Phone = p.Phone,
-                Email = p.Email
-            })
+            .Select(ResponseProjection)
             .ToListAsync(cancellationToken);
     }
 
@@ -29,15 +34,7 @@ public class PatientService(AppDbContext db) : IPatientService
         return await db.Patients
             .AsNoTracking()
             .Where(p => p.Id == id)
-            .Select(p => new PatientResponse
-            {
-                Id = p.Id,
-                FirstName = p.FirstName,
-                LastName = p.LastName,
-                BirthDate = p.BirthDate,
-                Phone = p.Phone,
-                Email = p.Email
-            })
+            .Select(ResponseProjection)
             .FirstOrDefaultAsync(cancellationToken);
     }
 
@@ -94,14 +91,4 @@ public class PatientService(AppDbContext db) : IPatientService
 
         return true;
     }
-
-    private static PatientResponse ToResponse(Patient patient) => new()
-    {
-        Id = patient.Id,
-        FirstName = patient.FirstName,
-        LastName = patient.LastName,
-        BirthDate = patient.BirthDate,
-        Phone = patient.Phone,
-        Email = patient.Email
-    };
 }
